@@ -14,6 +14,11 @@ map("n", "<C-j>", "<C-w>j")
 map("n", "<C-k>", "<C-w>k")
 map("n", "<C-l>", "<C-w>l")
 
+map("n", "<C-Left>", "<C-w>h")
+map("n", "<C-Down>", "<C-w>j")
+map("n", "<C-Up>", "<C-w>k")
+map("n", "<C-Right>", "<C-w>l")
+
 -- diagnostics
 map("n", "[d", vim.diagnostic.goto_prev, { desc = "Prev diagnostic" })
 map("n", "]d", vim.diagnostic.goto_next, { desc = "Next diagnostic" })

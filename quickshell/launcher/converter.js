@@ -391,14 +391,42 @@ function isGermanDst(now) {
     return now >= dstStart && now < dstEnd;
 }
 
+// a 12-hour clock time: "3pm", "3:30 pm", "12:05 a.m." - hour 1-12, optional
+// minutes. Shared by the plain 12h<->24h converter and the timezone query
+const TIME_12H_PATTERN = "(1[0-2]|0?[1-9])(?::([0-5]\\d))?\\s*([ap])\\.?m\\.?";
+
+function from12h(hourText, minuteText, meridiem) {
+    const h = parseInt(hourText, 10) % 12;
+    return {
+        hour: meridiem.toLowerCase() === "p" ? h + 12 : h,
+        minute: minuteText ? parseInt(minuteText, 10) : 0
+    };
+}
+
+function to12h(totalMinutes) {
+    const m = ((totalMinutes % 1440) + 1440) % 1440;
+    const hour = Math.floor(m / 60);
+    const mm = (m % 60).toString().padStart(2, "0");
+    return ((hour % 12) || 12) + ":" + mm + " " + (hour < 12 ? "AM" : "PM");
+}
+
 function parseTimezoneQuery(input) {
     const m = /^\s*([01]?\d|2[0-3]):([0-5]\d)\s+([a-zA-Z]+)\s*$/.exec(input);
-    if (!m)
+    if (m) {
+        return {
+            hour: parseInt(m[1], 10),
+            minute: parseInt(m[2], 10),
+            code: m[3].toLowerCase()
+        };
+    }
+    const m12 = new RegExp("^\\s*" + TIME_12H_PATTERN + "\\s+([a-zA-Z]+)\\s*$", "i").exec(input);
+    if (!m12)
         return null;
+    const t = from12h(m12[1], m12[2], m12[3]);
     return {
-        hour: parseInt(m[1], 10),
-        minute: parseInt(m[2], 10),
-        code: m[3].toLowerCase()
+        hour: t.hour,
+        minute: t.minute,
+        code: m12[4].toLowerCase()
     };
 }
 
@@ -407,6 +435,22 @@ function formatTime(totalMinutes) {
     const hh = Math.floor(m / 60).toString().padStart(2, "0");
     const mm = (m % 60).toString().padStart(2, "0");
     return hh + ":" + mm;
+}
+
+// plain 12h <-> 24h: "3:30 pm" -> "15:30", "15:30" -> "3:30 PM" (direction
+// is picked from what was typed). null for anything else, so it stays out
+// of the way of other queries - a bare "3:30" is deliberately not matched,
+// it's ambiguous (and "H:MM" is the duration syntax in the calculator)
+function evaluateClock(input) {
+    const m12 = new RegExp("^\\s*" + TIME_12H_PATTERN + "\\s*$", "i").exec(input);
+    if (m12) {
+        const t = from12h(m12[1], m12[2], m12[3]);
+        return formatTime(t.hour * 60 + t.minute);
+    }
+    const m24 = /^\s*(0\d|1\d|2[0-3]):([0-5]\d)\s*$/.exec(input);
+    if (m24)
+        return to12h(parseInt(m24[1], 10) * 60 + parseInt(m24[2], 10));
+    return null;
 }
 
 // "<HH:MM> <tz code>" -> always converts to current German time (CET/CEST
@@ -427,6 +471,7 @@ function evaluateTimezone(input) {
     const utcMinutes = q.hour * 60 + q.minute - fromOffset * 60;
     const germanMinutes = utcMinutes + germanOffset * 60;
 
+    // always 24h, whether the question was asked in 12h or 24h
     return formatTime(germanMinutes) + " " + germanLabel;
 }
 

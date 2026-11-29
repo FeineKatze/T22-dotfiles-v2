@@ -5,6 +5,12 @@
 // that isn't a valid, fully-consumed expression (including plain text,
 // which is how this stays out of the way of normal app search queries).
 
+const CONSTANTS = {
+    pi: Math.PI,
+    e: Math.E,
+    tau: 2 * Math.PI
+};
+
 function tokenize(input) {
     const tokens = [];
     let i = 0;
@@ -28,14 +34,48 @@ function tokenize(input) {
             continue;
         }
 
+        if (c === "π" || c === "τ") {
+            tokens.push({
+                type: "num",
+                value: c === "π" ? Math.PI : 2 * Math.PI,
+                constant: true
+            });
+            i++;
+            continue;
+        }
+
         if (/[a-zA-Z]/.test(c)) {
             const wordMatch = /^[a-zA-Z]+/.exec(input.slice(i));
             const word = wordMatch[0];
-            if (word !== "sqrt")
+            if (word in CONSTANTS) {
+                tokens.push({
+                    type: "num",
+                    value: CONSTANTS[word],
+                    constant: true
+                });
+            } else if (word === "sqrt") {
+                tokens.push({
+                    type: "sqrt"
+                });
+            } else if (word === "ln" || word === "lg") {
+                tokens.push({
+                    type: "func",
+                    fn: word === "ln" ? Math.log : Math.log10
+                });
+            } else if (word === "log") {
+                // logY(x): base Y written right after the name, eg log2(8)
+                const baseMatch = /^\d+(?:\.\d+)?/.exec(input.slice(i + word.length));
+                if (!baseMatch)
+                    return null;
+                const base = parseFloat(baseMatch[0]);
+                tokens.push({
+                    type: "func",
+                    fn: x => Math.log(x) / Math.log(base)
+                });
+                i += baseMatch[0].length;
+            } else {
                 return null; // unknown identifier - not a calculator expression
-            tokens.push({
-                type: "sqrt"
-            });
+            }
             i += word.length;
             continue;
         }
@@ -50,6 +90,11 @@ function tokenize(input) {
 
         return null; // unrecognized character
     }
+
+    // a bare constant ("e", "pi", "(pi)") is far more likely the start of an
+    // app name than a calculation - only count it with something else in it
+    if (tokens.every(t => t.constant || t.type === "(" || t.type === ")"))
+        return null;
 
     return tokens;
 }
@@ -145,7 +190,7 @@ function parse(tokens) {
             return value;
         }
 
-        if (tok.type === "sqrt") {
+        if (tok.type === "sqrt" || tok.type === "func") {
             advance();
             if (!peek() || peek().type !== "(")
                 return null;
@@ -156,7 +201,7 @@ function parse(tokens) {
             if (!peek() || peek().type !== ")")
                 return null;
             advance();
-            return Math.sqrt(value);
+            return tok.type === "sqrt" ? Math.sqrt(value) : tok.fn(value);
         }
 
         return null;
@@ -221,6 +266,44 @@ function evaluateTimeMath(input) {
     return formatTimeMath(total);
 }
 
+// decimal-hours arithmetic: "1.5h + 0.25h" -> "01.75h" (always two
+// decimals, hours padded to two digits, so 00.25h is 15 minutes) - same
+// +/- only chain shape as the H:MM math above
+const HOURS_TERM = "\\d+(?:\\.\\d+)?h";
+const HOURS_EXPR_RE = new RegExp("^\\s*" + HOURS_TERM + "\\s*(?:[+-]\\s*" + HOURS_TERM + "\\s*)+$", "i");
+
+function formatDecimalHours(hours) {
+    const sign = hours < 0 ? "-" : "";
+    const [whole, frac] = Math.abs(hours).toFixed(2).split(".");
+    return sign + whole.padStart(2, "0") + "." + frac + "h";
+}
+
+// a lone decimal-hours value ("1.25h", the dot is required so "5h" alone
+// stays a plain search) -> clock-style "01:15h"
+function formatHoursAsClock(hours) {
+    const totalMinutes = Math.round(hours * 60);
+    const hh = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
+    const mm = String(totalMinutes % 60).padStart(2, "0");
+    return hh + ":" + mm + "h";
+}
+
+function evaluateDecimalHours(input) {
+    if (HOURS_EXPR_RE.test(input)) {
+        const termRe = new RegExp("([+-]?)\\s*(\\d+(?:\\.\\d+)?)h", "gi");
+        let total = 0;
+        let m;
+        while ((m = termRe.exec(input)) !== null)
+            total += (m[1] === "-" ? -1 : 1) * parseFloat(m[2]);
+        return formatDecimalHours(total);
+    }
+
+    const single = /^\s*(\d+\.\d+)h\s*$/i.exec(input);
+    if (single)
+        return formatHoursAsClock(parseFloat(single[1]));
+
+    return null;
+}
+
 function evaluate(input) {
     const trimmed = input.trim();
     if (trimmed.length === 0)
@@ -230,9 +313,13 @@ function evaluate(input) {
     if (timeResult !== null)
         return timeResult;
 
+    const hoursResult = evaluateDecimalHours(trimmed);
+    if (hoursResult !== null)
+        return hoursResult;
+
     // require an operator/function so a bare number (eg. while searching
     // for an app whose name starts with a digit) doesn't show a result
-    if (!/[+\-*/^%]|sqrt/.test(trimmed))
+    if (!/[+\-*/^%]|sqrt|ln|lg|log/.test(trimmed))
         return null;
 
     const tokens = tokenize(trimmed);

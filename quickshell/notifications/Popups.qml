@@ -41,7 +41,11 @@ PanelWindow {
         for (const name of popupWindow.monitorOrder) {
             const mon = Hyprland.monitors.values.find(m => m.name === name);
             const hasFullscreen = mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen;
-            const hasMouseGrabApp = popupWindow.mouseGrabMonitorNames.has(name);
+            // stable mode (the pointer-grab fix) only skips real fullscreen
+            // monitors, so a windowed game no longer pushes popups away -
+            // the fixed-size window is what keeps its pointer grab intact.
+            // The game-pattern check is the old, non-stable behavior
+            const hasMouseGrabApp = !Notifications.stableMode && popupWindow.mouseGrabMonitorNames.has(name);
             if (mon && !hasFullscreen && !hasMouseGrabApp)
                 return name;
         }
@@ -66,8 +70,20 @@ PanelWindow {
     exclusiveZone: 0
     color: "transparent"
 
-    implicitWidth: popupColumn.implicitWidth
-    implicitHeight: popupColumn.implicitHeight
+    // Notifications.stableMode: keep the layer surface one fixed
+    // size forever instead of resizing 1x1 <-> content on every popup, and
+    // limit its input to the popup column (empty = click-through when
+    // nothing is showing). Every resize is a layer-surface geometry change
+    // Hyprland reacts to, which is the suspected trigger of the pointer
+    // flicks/focus loss in games
+    implicitWidth: Notifications.stableMode ? 320 : popupColumn.implicitWidth
+    implicitHeight: Notifications.stableMode ? 600 : popupColumn.implicitHeight
+    mask: Notifications.stableMode ? stableMask : null
+
+    Region {
+        id: stableMask
+        item: popupColumn
+    }
 
     ColumnLayout {
         id: popupColumn
@@ -84,9 +100,18 @@ PanelWindow {
 
                 entry: modelData
 
+                // counted from when the notification arrived, not from when
+                // this delegate was created - the Repeater's model is a
+                // plain array that gets replaced on every add/expire, which
+                // rebuilds every delegate, so a per-delegate countdown
+                // restarted from zero each time another popup expired
+                // (3 popups meant 3x the timeout in a row)
                 Timer {
                     running: true
-                    interval: item.entry.expireTimeout > 0 ? item.entry.expireTimeout : Notifications.defaultTimeout
+                    interval: {
+                        const total = item.entry.expireTimeout > 0 ? item.entry.expireTimeout : Notifications.defaultTimeout;
+                        return Math.max(50, total - (Date.now() - item.entry.time.getTime()));
+                    }
                     onTriggered: Notifications.expirePopup(item.entry.id)
                 }
 

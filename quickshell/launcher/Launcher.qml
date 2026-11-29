@@ -57,7 +57,13 @@ QtObject {
             // one matching instance - a leftover second shell would mean a
             // duplicate launcher/bar. Waits until they're really gone
             // (max ~5s) before starting the fresh one
-            command: ["bash", "-c", "pkill -x qs; pkill -x quickshell; for i in $(seq 50); do pgrep -x qs >/dev/null || pgrep -x quickshell >/dev/null || break; sleep 0.1; done; setsid qs >/dev/null 2>&1 &"]
+            // TEMP: everything it does is logged to /tmp/qs-restart.log to
+            // find out why the restart sometimes kills qs without starting
+            // a new one
+            // setsid -f: the script has to outlive qs - run as a plain child
+            // it got killed along with qs right after the first pkill
+            // (the log stopped there), so no new shell was ever started
+            command: ["setsid", "-f", "bash", "-c", "exec >>/tmp/qs-restart.log 2>&1; echo \"== $(date +%T) restart start, pid $$\"; pkill -x qs; echo \"pkill qs rc=$?\"; pkill -x quickshell; echo \"pkill quickshell rc=$?\"; for i in $(seq 50); do pgrep -x qs >/dev/null || pgrep -x quickshell >/dev/null || break; sleep 0.1; done; echo \"old gone after $i checks\"; pgrep -ax 'qs|quickshell'; setsid qs >/dev/null 2>>/tmp/qs-restart.log & sleep 3; echo \"after start: $(pgrep -x qs | tr '\\n' ' ')\""]
         },
         {
             label: "Restart",
@@ -218,6 +224,8 @@ QtObject {
 
     readonly property var allBookmarks: Bookmarks.allBookmarks
 
+    // "b <query>" with a query: every bookmark, folders ignored. Without one:
+    // the folder view (see visibleBookmarks)
     readonly property var filteredBookmarks: {
         if (root.prefixCommand !== "bookmarks" || root.prefixArg.length === 0)
             return root.allBookmarks;
@@ -226,8 +234,27 @@ QtObject {
         return root.allBookmarks.filter(b => b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q));
     }
 
-    // always the full 5x3 grid, regardless of query length
-    readonly property var visibleBookmarks: root.filteredBookmarks.slice(0, root.columns * 3)
+    // folders currently expanded in the default bookmark view, { id: true }
+    property var expandedFolders: ({})
+
+    function toggleFolder(id) {
+        const next = Object.assign({}, root.expandedFolders);
+        if (next[id])
+            delete next[id];
+        else
+            next[id] = true;
+        root.expandedFolders = next;
+    }
+
+    // uncapped - the grid scrolls (5 wide, 3 rows visible), same as games/stash/kill.
+    // No query = folder tiles first, then folder-less bookmarks, expanded
+    // folders splicing their contents in after themselves; a query = flat
+    // bookmark search
+    readonly property var visibleBookmarks: {
+        if (root.prefixCommand === "bookmarks" && root.prefixArg.length === 0)
+            return Bookmarks.flatten(root.expandedFolders);
+        return root.filteredBookmarks;
+    }
 
     // "s <query>" - installed Steam/Epic games (Games.allGames); empty
     // query shows everything, same as bookmarks above. Uncapped (unlike
@@ -241,10 +268,17 @@ QtObject {
 
     // "m <query>" - Prism Launcher (Minecraft) instances, also uncapped/scrolling
     readonly property var visibleMinecraftInstances: {
+        // instances in a Prism group marked hidden (collapsed) stay out of
+        // the list unless the query names that group (eg. "m old")
         if (root.prefixCommand !== "minecraft" || root.prefixArg.length === 0)
-            return Games.minecraftInstances;
+            return Games.minecraftInstances.filter(i => !i.groupHidden);
         const q = root.prefixArg.toLowerCase();
-        return Games.minecraftInstances.filter(i => i.name.toLowerCase().includes(q));
+        return Games.minecraftInstances.filter(i => {
+            const groupMatch = i.group.toLowerCase().includes(q);
+            if (i.groupHidden)
+                return groupMatch;
+            return groupMatch || i.name.toLowerCase().includes(q);
+        });
     }
 
     // whichever list the current mode's grid/selection acts on
@@ -297,6 +331,10 @@ QtObject {
     }
 
     function openBookmark(bookmark) {
+        if (bookmark.kind === "folder") {
+            root.toggleFolder(bookmark.id);
+            return;
+        }
         Quickshell.execDetached(["xdg-open", bookmark.url]);
         root.close();
     }
@@ -572,7 +610,7 @@ QtObject {
 
     // "" when the query isn't a valid math expression, unit conversion,
     // timezone conversion, or currency conversion (the common case - app search)
-    readonly property string calcResult: Calculator.evaluate(root.query) ?? Converter.evaluateBaseTo(root.query) ?? Converter.evaluateBaseDefault(root.query) ?? Converter.evaluateUnit(root.query) ?? Converter.evaluateUnitDefault(root.query) ?? Converter.evaluateTimezone(root.query) ?? Converter.evaluateCurrency(root.query, root.currencyRates) ?? ""
+    readonly property string calcResult: Calculator.evaluate(root.query) ?? Converter.evaluateBaseTo(root.query) ?? Converter.evaluateBaseDefault(root.query) ?? Converter.evaluateUnit(root.query) ?? Converter.evaluateUnitDefault(root.query) ?? Converter.evaluateTimezone(root.query) ?? Converter.evaluateClock(root.query) ?? Converter.evaluateCurrency(root.query, root.currencyRates) ?? ""
 
     // default selection is always the first/top-left tile of whatever's currently shown
     function resetSelection() {
@@ -660,6 +698,7 @@ QtObject {
         root.shellStatus = "";
         root.shellLastStderr = "";
         root.resetSelection();
+        root.expandedFolders = ({});
         root.visible = true;
         Bookmarks.refresh();
         Games.refresh();

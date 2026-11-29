@@ -23,6 +23,9 @@ Rectangle {
     // "onXxx" convention on purpose, since that's reserved for handlers of
     // an actual signal named "xxx" and this isn't one
     required property var activateFn
+    // optional one-glyph source marker shown in the tile's top-left corner
+    property string badge: ""
+    property string groupLabel: ""
 
     readonly property bool selected: tile.index === Launcher.selectedIndex
     property int iconTryIndex: 0
@@ -208,6 +211,57 @@ Rectangle {
                 family: Theme.fontFamily
                 pointSize: Theme.pointSize - 2
                 bold: Theme.fontBold
+            }
+        }
+    }
+
+    // Prism group name (Client/Modpack/...) as a small pill, top-left, only
+    // set for the minecraft grid
+    Rectangle {
+        visible: tile.groupLabel.length > 0
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.margins: 4
+        width: Math.min(tile.width - 8, groupText.implicitWidth + 10)
+        height: 16
+        radius: 8
+        color: Qt.rgba(0, 0, 0, 0.65)
+
+        Text {
+            id: groupText
+            anchors.centerIn: parent
+            width: parent.width - 6
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: tile.groupLabel
+            color: "white"
+            font {
+                family: Theme.fontFamily
+                pixelSize: 10
+                bold: true
+            }
+        }
+    }
+
+    // small source marker (Steam/Epic) in the top-left corner, over art and
+    // over the glyph fallback alike. Empty badge = none (Prism instances)
+    Rectangle {
+        visible: tile.badge.length > 0
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.margins: 4
+        width: 20
+        height: 20
+        radius: 10
+        color: Qt.rgba(0, 0, 0, 0.65)
+
+        Text {
+            anchors.centerIn: parent
+            text: tile.badge
+            color: "white"
+            font {
+                family: Theme.fontFamily
+                pixelSize: 13
             }
         }
     }

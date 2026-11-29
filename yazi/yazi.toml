@@ -115,9 +115,31 @@ office = [
 audacity = [
   { run = "audacity %s1", desc = "Audacity", orphan = true },
 ]
+unmount = [
+  { run = '''
+		mp=%s1
+		# yazi only passes the selected file when the script uses a file
+		# placeholder; an empty path would make findmnt -M return /
+		[ -n "$mp" ] || exit 1
+		dev=$(findmnt -n -M "$mp" -o SOURCE | sed 's/\[.*//')
+		if [ -z "$dev" ]; then
+			notify-send "Not a mount point" "$mp"
+			exit 1
+		fi
+		case "$PWD/" in "$mp"/*) ya emit cd ~ ;; esac
+		if out=$(udisksctl unmount -b "$dev" 2>&1); then
+			notify-send "Unmounted" "${mp##*/}"
+		else
+			notify-send -u critical "Unmount failed" "$out"
+		fi
+''', desc = "Unmount", for = "linux" },
+]
 
 [open]
 prepend_rules = [
+  # Mounted drives - same openers as any folder, unmount added last so the
+  # default (first) action stays the same
+  { url = "/run/media/*/*/", mime = "folder/*", use = ["edit", "open", "reveal", "unmount"] },
   # Documents
   { mime = "application/oasis.opendocument.*", use = ["office"] },
   { mime = "application/openxmlformats-officedocument.*", use = ["office"] },
@@ -226,6 +248,7 @@ previewers = [
   { mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", run = "archive" },
   { mime = "application/{debian*-package,redhat-package-manager,rpm,android.package-archive}", run = "archive" },
   { url = "*.{AppImage,appimage}", run = "archive" },
+  { mime = "application/{octet-stream,java-archive}", run = "archive" },
   # Virtual Disk / Disk Image
   { mime = "application/{iso9660-image,qemu-disk,ms-wim,apple-diskimage}", run = "archive" },
   { mime = "application/virtualbox-{vhd,vhdx}", run = "archive" },

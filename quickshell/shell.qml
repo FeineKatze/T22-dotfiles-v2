@@ -12,13 +12,20 @@ import "./polkit"
 import "./launcher"
 import "./notes"
 import "./switcher"
+import "./usb"
 
 ShellRoot {
+    Component.onCompleted: Usb.init()
+
     IpcHandler {
         target: "notifications"
 
         function toggle(): void {
             Notifications.toggleCenter();
+        }
+        function stableMode(): string {
+            Notifications.stableMode = !Notifications.stableMode;
+            return Notifications.stableMode ? "stable mode on (DP-1, fixed window)" : "stable mode off (old setup)";
         }
         function debug(): string {
             Notifications.debugLogging = !Notifications.debugLogging;

@@ -1,23 +1,27 @@
-# Whitelist-only: ignore everything by default, then explicitly
-# un-ignore just the configs worth tracking.
 /*
 
-!/.gitignore
-!/dunst
+!/audacity
+!/btop
+!/environment.d
 !/fish
-!/fuzzel
+!/gpu-screen-recorder/config_ui
 !/hypr
 !/kitty
 !/MangoHud
-!/mpv
 !/nvim
-!/pipewire
+!/nvim_0704
+!/nvim_28
+!/nvim_old
+!/pipeweaver
 !/quickshell
 !/waybar
+# !/weir
 !/yazi
-!/btop
-!/git
+
 !/mimeapps.list
 
 # quickshell writes this as a runtime symlink into /run/user/.../vfs/...
 /quickshell/.qmlls.ini
+
+**/.claude
+**/CLAUDE.md

@@ -421,20 +421,56 @@ PanelWindow {
                         }
                     }
                 }
-                GridLayout {
+                // "b <query>" - bookmarks - scrolls, same shape as games/minecraft below
+                Flickable {
+                    id: bookmarksFlick
                     Layout.alignment: Qt.AlignHCenter
                     visible: Launcher.mode === "search" && Launcher.prefixCommand === "bookmarks"
-                    columns: Launcher.columns
-                    rowSpacing: 4
-                    columnSpacing: 4
+                    implicitWidth: bookmarksGrid.implicitWidth
+                    implicitHeight: Math.min(bookmarksGrid.implicitHeight, 3 * 96 + 2 * 4)
+                    contentWidth: bookmarksGrid.implicitWidth
+                    contentHeight: bookmarksGrid.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
 
-                    Repeater {
-                        model: Launcher.mode === "search" && Launcher.prefixCommand === "bookmarks" ? Launcher.visibleBookmarks : []
+                    function ensureSelectedVisible() {
+                        if (Launcher.prefixCommand !== "bookmarks")
+                            return;
 
-                        BookmarkTile {
-                            required property var modelData
+                        const row = Math.floor(Launcher.selectedIndex / Launcher.columns);
+                        const rowTop = row * 100;
+                        const rowBottom = rowTop + 96;
+                        if (rowTop < bookmarksFlick.contentY)
+                            bookmarksFlick.contentY = rowTop;
+                        else if (rowBottom > bookmarksFlick.contentY + bookmarksFlick.height)
+                            bookmarksFlick.contentY = rowBottom - bookmarksFlick.height;
+                    }
 
-                            entry: modelData
+                    Connections {
+                        target: Launcher
+
+                        function onSelectedIndexChanged() {
+                            bookmarksFlick.ensureSelectedVisible();
+                        }
+                        function onPrefixCommandChanged() {
+                            if (Launcher.prefixCommand === "bookmarks")
+                                bookmarksFlick.contentY = 0;
+                        }
+                    }
+                    GridLayout {
+                        id: bookmarksGrid
+                        columns: Launcher.columns
+                        rowSpacing: 4
+                        columnSpacing: 4
+
+                        Repeater {
+                            model: Launcher.mode === "search" && Launcher.prefixCommand === "bookmarks" ? Launcher.visibleBookmarks : []
+
+                            BookmarkTile {
+                                required property var modelData
+
+                                entry: modelData
+                            }
                         }
                     }
                 }
@@ -489,6 +525,7 @@ PanelWindow {
 
                                 entry: modelData
                                 glyph: modelData.source === "steam" ? String.fromCodePoint(0xf04d3) : String.fromCodePoint(0xf0297)
+                                badge: modelData.source === "steam" ? String.fromCodePoint(0xf04d3) : String.fromCodePoint(0xf09b1) // md-steam / md-unreal (Epic)
                                 iconCandidates: modelData.iconCandidates
                                 activateFn: Launcher.launchGame
                             }
@@ -545,6 +582,7 @@ PanelWindow {
 
                                 entry: modelData
                                 glyph: String.fromCodePoint(0xf0373)
+                                groupLabel: modelData.group
                                 iconCandidates: modelData.icon.length > 0 ? ["file://" + modelData.icon] : []
                                 activateFn: Launcher.launchMinecraftInstance
                             }

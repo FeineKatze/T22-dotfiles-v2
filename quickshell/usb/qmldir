@@ -1,0 +1,2 @@
+module shell.usb
+singleton Usb 1.0 Usb.qml

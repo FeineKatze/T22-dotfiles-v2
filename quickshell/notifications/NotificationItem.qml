@@ -45,7 +45,7 @@ Rectangle {
         onClicked: mouse => {
             // right-click = the app's own "default" action (usually focus
             // the app / open what the notification is about)
-            if (mouse.button === Qt.RightButton) {
+            if (mouse.button === Qt.RightButton && !Notifications.handleRightClick(root.entry)) {
                 const act = root.entry.notif ? root.entry.notif.actions.find(a => a.identifier === "default") : null;
                 if (act)
                     act.invoke();

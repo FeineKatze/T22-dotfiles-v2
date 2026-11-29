@@ -122,7 +122,7 @@ vim.filetype.add({
 	},
 })
 
-vim.lsp.config("systemd_ls", {
+vim.lsp.config("systemd_lsp", {
 	cmd = { "systemd-lsp" },
 	filetypes = { "systemd" },
 	root_markers = { ".git" },
@@ -139,6 +139,13 @@ vim.lsp.config("tombi", {
 	cmd = { "tombi", "lsp" },
 	filetypes = { "toml" },
 	root_markers = { "tombi.toml", ".git" },
+})
+
+-- Dart/Flutter: dartls is started by flutter-tools.nvim (65-flutter.lua),
+-- so it is intentionally not listed in vim.lsp.enable() below.
+
+vim.lsp.config("jdtls", {
+	root_markers = { ".classpath", ".project" },
 })
 
 vim.lsp.enable({
@@ -167,7 +174,7 @@ vim.lsp.enable({
 	"marksman",
 	"rumdl",
 	"qmlls",
-	"systemd_ls",
+	"systemd_lsp",
 	"tombi",
 })
 
@@ -181,10 +188,20 @@ vim.diagnostic.config({
 -- Toggle inline diagnostics (virtual text + underlines + signs) globally.
 -- Diagnostics from :LspInfo-attached clients still run, this just hides
 -- the visual clutter; use <leader>e to still check a line on demand.
+-- Per-buffer so it works with the markdown default below.
 vim.keymap.set("n", "<leader>td", function()
-	local enabled = vim.diagnostic.is_enabled()
-	vim.diagnostic.enable(not enabled)
-end, { desc = "Toggle diagnostics" })
+	local enabled = vim.diagnostic.is_enabled({ bufnr = 0 })
+	vim.diagnostic.enable(not enabled, { bufnr = 0 })
+end, { desc = "Toggle diagnostics (buffer)" })
+
+-- Markdown buffers start with diagnostics hidden (marksman/rumdl are noisy
+-- while writing). <leader>td turns them back on for that buffer.
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "markdown",
+	callback = function(ev)
+		vim.diagnostic.enable(false, { bufnr = ev.buf })
+	end,
+})
 
 -- :LspRestart/:LspInfo/:LspLog were replaced in Neovim 0.12 by a single
 -- :lsp command with subcommands (:lsp restart, :lsp enable, :lsp disable).

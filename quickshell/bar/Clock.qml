@@ -34,15 +34,76 @@ Rectangle {
     // debounced hover-open state for calendarPopup - see the visible:
     // binding on calendarPopup below for why this can't just be
     // mouseArea.containsMouse || calendarPopupHover.hovered directly
-    readonly property bool calendarWantsOpen: (mouseArea.containsMouse || calendarPopupHover.hovered) && !rec.alarmsOpen
+    readonly property bool calendarWantsOpen: (mouseArea.containsMouse || calendarPopupHover.hovered) && !rec.alarmsOpen && !rec.calendarSuppressed
     property bool calendarActuallyOpen: false
+
+    // set when the alarms popup opens, cleared once the cursor has really
+    // left the clock afterwards. The alarms popup's focus grab swallows hover
+    // while it's open, so the moment it closes the clock "regains" hover with
+    // the cursor never having moved - without this the calendar would pop
+    // back up on its own right after closing the alarms popup
+    property bool calendarSuppressed: false
+    onAlarmsOpenChanged: {
+        if (rec.alarmsOpen) {
+            rec.calendarSuppressed = true;
+            // close the calendar right away, not via calendarCloseTimer's
+            // 150ms debounce - that delay let the calendar's own fade-out
+            // finish *after* the alarms popup had appeared in the same spot,
+            // so a ghost of the calendar showed up on top of it
+            calendarOpenTimer.stop();
+            calendarCloseTimer.stop();
+            rec.calendarActuallyOpen = false;
+        } else {
+            suppressReleaseTimer.restart();
+        }
+    }
+
+    // the grab hands hover back within a few ms of the alarms popup closing
+    // if the cursor never left the clock (suppression must stay), but if the
+    // cursor was clicked away elsewhere there is no later "left" event to
+    // clear it - so shortly after closing, release the suppression unless
+    // the cursor is back on the clock
+    Timer {
+        id: suppressReleaseTimer
+        interval: 300
+        onTriggered: {
+            if (!mouseArea.containsMouse)
+                rec.calendarSuppressed = false;
+        }
+    }
+
+    Connections {
+        target: mouseArea
+
+        function onContainsMouseChanged() {
+            if (!mouseArea.containsMouse && !rec.alarmsOpen)
+                rec.calendarSuppressed = false;
+        }
+    }
 
     onCalendarWantsOpenChanged: {
         if (rec.calendarWantsOpen) {
             calendarCloseTimer.stop();
-            rec.calendarActuallyOpen = true;
+            // already showing (eg. moving from the clock onto the popup
+            // itself) - nothing to wait for; otherwise the cursor has to
+            // rest here for calendarOpenDelay first, so just brushing the
+            // clock on the way to something else doesn't pop it open
+            if (!rec.calendarActuallyOpen)
+                calendarOpenTimer.restart();
         } else {
+            calendarOpenTimer.stop();
             calendarCloseTimer.restart();
+        }
+    }
+
+    readonly property int calendarOpenDelay: 1000
+
+    Timer {
+        id: calendarOpenTimer
+        interval: rec.calendarOpenDelay
+        onTriggered: {
+            if (rec.calendarWantsOpen)
+                rec.calendarActuallyOpen = true;
         }
     }
 
@@ -345,7 +406,13 @@ Rectangle {
             }
         }
 
-        onWheel: event => rec.handleCalendarWheel(event.angleDelta.y)
+        // ignored until the calendar is actually showing, so scrolling over
+        // the clock before the open delay has passed doesn't silently move
+        // the month
+        onWheel: event => {
+            if (rec.calendarActuallyOpen)
+                rec.handleCalendarWheel(event.angleDelta.y);
+        }
     }
 
     AlarmsCenter {

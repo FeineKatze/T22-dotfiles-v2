@@ -5,19 +5,20 @@
 -- See https://wiki.hypr.land/Configuring/Basics/Autostart/
 
 hl.on("hyprland.start", function()
-	hl.exec_cmd("qs")
-	hl.exec_cmd("hyprpaper")
 	hl.exec_cmd("floorp")
-	hl.exec_cmd("vesktop")
-	hl.exec_cmd("companion")
-	hl.exec_cmd("hypridle")
 	hl.exec_cmd(
-		"dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=Hyprland XDG_RUNTIME_DIR HYPRLAND_INSTANCE_SIGNATURE"
+		"sh -c 'until busctl --user list | grep -q org.kde.StatusNotifierWatcher; do sleep 0.5; done; exec vesktop'"
 	)
 	hl.exec_cmd(
-		"systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE && systemctl --user start hyprland-session.target"
+		"sh -c 'until busctl --user list | grep -q org.kde.StatusNotifierWatcher; do sleep 0.5; done; exec companion'"
 	)
-	hl.exec_cmd("easyeffects -w")
-	hl.exec_cmd("gsr-ui")
-	hl.exec_cmd("ferdium")
+	hl.exec_cmd(
+		"sh -c 'until busctl --user list | grep -q org.kde.StatusNotifierWatcher; do sleep 0.5; done; exec easyeffects --service-mode -w'"
+	)
+	hl.exec_cmd(
+		"sh -c 'until busctl --user list | grep -q org.kde.StatusNotifierWatcher; do sleep 0.5; done; exec gsr-ui'"
+	)
+	hl.exec_cmd(
+		"sh -c 'until busctl --user list | grep -q org.kde.StatusNotifierWatcher; do sleep 0.5; done; exec ferdium'"
+	)
 end)

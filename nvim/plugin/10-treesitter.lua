@@ -26,17 +26,18 @@ vim.pack.add({
 local parsers = {
 	"bash",
 	"c",
-	"cpp",
 	"cmake",
+	"comment",
+	"cpp",
 	"css",
+	"dart",
 	"dockerfile",
 	"fish",
 	"html",
-	"javascript",
-	"typescript",
-	"tsx",
-	"json",
 	"java",
+	"javascript",
+	"json",
+	"latex",
 	"lua",
 	"make",
 	"markdown",
@@ -44,12 +45,14 @@ local parsers = {
 	"python",
 	"qmljs",
 	"rust",
-	"latex",
+	"sql",
+	"tsx",
+	"typescript",
+	"typst",
 	"vim",
 	"vimdoc",
 	"xml",
 	"yaml",
-	"sql",
 }
 
 require("nvim-treesitter").setup()
@@ -71,6 +74,7 @@ local filetypes = {
 	"cpp",
 	"cmake",
 	"css",
+	"dart",
 	"dockerfile",
 	"fish",
 	"html",
@@ -96,6 +100,7 @@ local filetypes = {
 vim.api.nvim_create_autocmd("FileType", {
 	pattern = filetypes,
 	callback = function(ev)
-		vim.treesitter.start(ev.buf)
+		-- pcall: parser may not be installed yet (async install on first run)
+		pcall(vim.treesitter.start, ev.buf)
 	end,
 })

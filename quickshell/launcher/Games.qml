@@ -381,7 +381,7 @@ for name in appNames:
     // icon (curseforge_*/modrinth_*, or a custom-set image) is a real file
     // under the root's own icons/ dir and takes priority, extension unknown
     // in advance
-    property var minecraftInstances: [] // [{root, id, name, icon}] - id is the instance's folder name, what --launch expects; icon is "" when none found
+    property var minecraftInstances: [] // [{root, id, name, icon, group}] - id is the instance's folder name, what --launch expects; icon is "" when none found; group is Prism's instgroups.json group, "" when ungrouped; groupHidden is that group's collapsed ("hidden") flag
 
     property Process prismScanProcess: Process {
         command: ["bash", "-c", `
@@ -390,6 +390,13 @@ for name in appNames:
                 dir="$root/instances"
                 [ -d "$dir" ] || continue
                 icondir="$root/icons"
+                # Prism's group list: newer versions keep it next to the
+                # data root, older ones (and this machine) inside instances/.
+                # Flattened once per root to "id<TAB>group<TAB>hidden" lines
+                gf="$root/instgroups.json"
+                [ -f "$gf" ] || gf="$dir/instgroups.json"
+                groupmap=""
+                [ -f "$gf" ] && groupmap="$(jq -r '.groups | to_entries[] | .key as $g | (.value.hidden // false | tostring) as $h | .value.instances[] | [., $g, $h] | @tsv' "$gf" 2>/dev/null)"
                 shopt -s nullglob
                 for d in "$dir"/*/; do
                     id="$(basename "$d")"
@@ -406,19 +413,22 @@ for name in appNames:
                             [ -f "$f" ] && { icon="$f"; break; }
                         done
                     fi
-                    printf "%s\\t%s\\t%s\\t%s\\n" "$root" "$id" "${"$"}{name:-$id}" "$icon"
+                    group="$(printf '%s\\n' "$groupmap" | awk -F'\\t' -v id="$id" '$1==id{print $2 "\\t" $3; exit}')"
+                    printf "%s\\t%s\\t%s\\t%s\\t%s\\n" "$root" "$id" "${"$"}{name:-$id}" "$icon" "$group"
                 done
             done
         `, "_", root.builtinIconCacheDir].concat(root.prismRoots)
         stdout: StdioCollector {
             onStreamFinished: {
                 root.minecraftInstances = text.split("\n").filter(l => l.length > 0).map(l => {
-                    const [instRoot, id, name, icon] = l.split("\t");
+                    const [instRoot, id, name, icon, group, hidden] = l.split("\t");
                     return {
                         root: instRoot,
                         id: id,
                         name: name,
-                        icon: icon ?? ""
+                        icon: icon ?? "",
+                        group: group ?? "",
+                        groupHidden: hidden === "true"
                     };
                 });
             }

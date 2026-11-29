@@ -120,8 +120,12 @@ QtObject {
             } else {
                 const arr = root.textNotes.slice();
                 arr.splice(root.activeTextIndex, 1);
-                root.textNotes = arr;
+                // move the active index first: while it still pointed past
+                // the shortened array (closing the last tab), the editor
+                // re-synced to "" and wrote that back as a brand-new empty
+                // note at the old index, undoing the close
                 root.activeTextIndex = Math.min(root.activeTextIndex, arr.length - 1);
+                root.textNotes = arr;
             }
         } else {
             if (root.checklistNotes.length <= 1) {

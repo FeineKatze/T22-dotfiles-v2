@@ -1,0 +1,246 @@
+{
+  "devices": {
+    "sources": {
+      "physical_devices": [
+        {
+          "description": {
+            "id": "01M76906VXWPHX9SGJTC0APVJ6",
+            "name": "Microphone",
+            "colour": {
+              "red": 47,
+              "green": 24,
+              "blue": 71
+            }
+          },
+          "mute_states": {
+            "mute_state": [],
+            "mute_targets": {
+              "TargetA": [],
+              "TargetB": []
+            }
+          },
+          "volumes": {
+            "volume": {
+              "A": 100,
+              "B": 100
+            },
+            "volumes_linked": 1.0
+          },
+          "attached_devices": [
+            {
+              "name": "alsa_input.usb-MediaTek_Inc_Razer_BlackShark_V2_HS_2.4_0000000000000000-00.mono-fallback",
+              "description": "Razer BlackShark V2 HS 2.4 Mono"
+            }
+          ],
+          "sync_with_devices": false,
+          "attached_port_maps": []
+        }
+      ],
+      "virtual_devices": [
+        {
+          "description": {
+            "id": "01M76906VXAYE4K5JWNHSSDC3Q",
+            "name": "System",
+            "colour": {
+              "red": 153,
+              "green": 98,
+              "blue": 30
+            }
+          },
+          "mute_states": {
+            "mute_state": [],
+            "mute_targets": {
+              "TargetA": [],
+              "TargetB": []
+            }
+          },
+          "volumes": {
+            "volume": {
+              "A": 100,
+              "B": 100
+            },
+            "volumes_linked": 1.0
+          }
+        },
+        {
+          "description": {
+            "id": "01M76906VXNRKDZYPCK6PTQKKT",
+            "name": "Browser",
+            "colour": {
+              "red": 211,
+              "green": 139,
+              "blue": 93
+            }
+          },
+          "mute_states": {
+            "mute_state": [],
+            "mute_targets": {
+              "TargetA": [],
+              "TargetB": []
+            }
+          },
+          "volumes": {
+            "volume": {
+              "A": 100,
+              "B": 100
+            },
+            "volumes_linked": 1.0
+          }
+        },
+        {
+          "description": {
+            "id": "01M7X8Q4SMY70MHGEZFBA6Z5K8",
+            "name": "scrcpy",
+            "colour": {
+              "red": 0,
+              "green": 255,
+              "blue": 255
+            }
+          },
+          "mute_states": {
+            "mute_state": [],
+            "mute_targets": {
+              "TargetA": [],
+              "TargetB": [
+                "01M76906VXEMX8A5DF1B75SBQ1"
+              ]
+            }
+          },
+          "volumes": {
+            "volume": {
+              "A": 100,
+              "B": 100
+            },
+            "volumes_linked": 1.0
+          }
+        }
+      ],
+      "device_order": {
+        "Default": [
+          "01M76906VXAYE4K5JWNHSSDC3Q",
+          "01M76906VXNRKDZYPCK6PTQKKT",
+          "01M7X8Q4SMY70MHGEZFBA6Z5K8"
+        ],
+        "Pinned": [
+          "01M76906VXWPHX9SGJTC0APVJ6"
+        ],
+        "Hidden": []
+      }
+    },
+    "targets": {
+      "physical_devices": [
+        {
+          "description": {
+            "id": "01M76906VXCS6TYFM7560K33FR",
+            "name": "Headphones",
+            "colour": {
+              "red": 255,
+              "green": 255,
+              "blue": 0
+            }
+          },
+          "mute_state": "Unmuted",
+          "volume": 100,
+          "mix": "A",
+          "attached_devices": [
+            {
+              "name": "alsa_output.usb-MediaTek_Inc_Razer_BlackShark_V2_HS_2.4_0000000000000000-00.analog-stereo",
+              "description": "Razer BlackShark V2 HS 2.4 Analog Stereo"
+            }
+          ],
+          "sync_with_devices": false,
+          "attached_port_maps": []
+        },
+        {
+          "description": {
+            "id": "01M769369MRX32RQ0NKE3V0WTJ",
+            "name": "Speaker",
+            "colour": {
+              "red": 0,
+              "green": 255,
+              "blue": 255
+            }
+          },
+          "mute_state": "Muted",
+          "volume": 100,
+          "mix": "A",
+          "attached_devices": [
+            {
+              "name": "alsa_output.pci-0000_07_00.1.hdmi-stereo",
+              "description": "AD104 High Definition Audio Controller Digital Stereo (HDMI) [PL2471H]"
+            }
+          ],
+          "sync_with_devices": false,
+          "attached_port_maps": []
+        }
+      ],
+      "virtual_devices": [
+        {
+          "description": {
+            "id": "01M76906VXEMX8A5DF1B75SBQ1",
+            "name": "Chat Mic",
+            "colour": {
+              "red": 11,
+              "green": 37,
+              "blue": 69
+            }
+          },
+          "mute_state": "Unmuted",
+          "volume": 100,
+          "mix": "B",
+          "attached_devices": [],
+          "attached_port_maps": []
+        }
+      ],
+      "device_order": {
+        "Default": [
+          "01M76906VXCS6TYFM7560K33FR",
+          "01M769369MRX32RQ0NKE3V0WTJ",
+          "01M76906VXEMX8A5DF1B75SBQ1"
+        ],
+        "Pinned": [],
+        "Hidden": []
+      }
+    },
+    "physical_device_port_maps": {
+      "Source": [],
+      "Target": []
+    }
+  },
+  "routes": {
+    "01M7X8Q4SMY70MHGEZFBA6Z5K8": [
+      "01M76906VXCS6TYFM7560K33FR"
+    ],
+    "01M76906VXAYE4K5JWNHSSDC3Q": [
+      "01M76906VXCS6TYFM7560K33FR"
+    ],
+    "01M76906VXWPHX9SGJTC0APVJ6": [
+      "01M76906VXEMX8A5DF1B75SBQ1"
+    ],
+    "01M76906VXNRKDZYPCK6PTQKKT": [
+      "01M76906VXCS6TYFM7560K33FR",
+      "01M769369MRX32RQ0NKE3V0WTJ"
+    ]
+  },
+  "audio_node_quantum": null,
+  "application_mapping": {
+    "Source": {
+      "floorp": {
+        "Floorp": "01M76906VXNRKDZYPCK6PTQKKT"
+      },
+      "scrcpy": {
+        "scrcpy": "01M7X8Q4SMY70MHGEZFBA6Z5K8"
+      },
+      "chromium": {
+        "Chromium": "01M76906VXNRKDZYPCK6PTQKKT"
+      },
+      "chrome": {
+        "Google Chrome": "01M76906VXNRKDZYPCK6PTQKKT"
+      },
+      "firefox": {
+        "Firefox": "01M76906VXNRKDZYPCK6PTQKKT"
+      }
+    },
+    "Target": {}
+  }
+}

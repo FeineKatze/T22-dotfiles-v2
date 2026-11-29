@@ -30,7 +30,7 @@ abbr --add mv mv -v
 abbr --add cls clear
 abbr --add zed zeditor
 abbr --add pp paplay -d sink_soundboard
-abbr --add claude bash -c \'claude\'
+# abbr --add claude bash -c \'claude\'
 zoxide init fish | source
 alias vw-backup='cp ~/homestack/vaultwarden/data/db.sqlite3 ~/backups/vaultwarden/db-(date +%F_%H%M).sqlite3; and find ~/backups/vaultwarden -name "db-*.sqlite3" -mtime +30 -delete; and echo "Backup done: db-"(date +%F_%H%M)".sqlite3"'
 export LIBVIRT_DEFAULT_URI="qemu:///system"
@@ -43,3 +43,9 @@ function loc
     locate -i "$argv" | grep -i --color=always "$argv"
 end
 abbr --add updb 'sudo updatedb --add-single-prunepath "/run/media/christopher/Windows/Program Files" --add-single-prunepath "/run/media/christopher/Windows/Program Files (x86)" --add-single-prunepath "/run/media/christopher/Windows/Users/Christopher/Epic Games" --add-single-prunepath "/run/media/christopher/Transcend/System Volume Information" -v'
+function claude-gh
+    env GH_TOKEN=(secret-tool lookup app claude-gh) claude $argv
+end
+function claude-ns
+    claude --settings '{"permissions":{"defaultMode":"default"},"sandbox":{"enabled":false}}' $argv
+end

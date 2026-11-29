@@ -44,13 +44,39 @@ require("snacks").setup({
 	},
 	scope = { enabled = true }, -- highlights current indent scope
 	statuscolumn = { enabled = true }, -- merges diagnostics/git/fold signs
-	terminal = { enabled = true }, -- floating toggle terminal, keeps process alive
+	terminal = {
+		enabled = true,
+		shell = "fish",
+		win = {
+			position = "bottom",
+			border = "rounded",
+			height = 0.3,
+			backdrop = false,
+			wo = {
+				winblend = 10,
+			},
+		},
+	}, -- floating toggle terminal, keeps process alive
 })
+
+local last_cwd
+local function term_opts()
+	if vim.bo.buftype ~= "terminal" then
+		local name = vim.api.nvim_buf_get_name(0)
+		local is_file = vim.bo.buftype == "" and name ~= "" and not name:find("^%w+://")
+		last_cwd = is_file and vim.fs.dirname(name) or vim.uv.cwd()
+	end
+
+	return {
+		cwd = last_cwd,
+		env = { IN_NVIM = "1", TEMPO_AUTO = "false" },
+	}
+end
 
 local map = vim.keymap.set
 map({ "n", "t" }, "<leader>tt", function()
-	Snacks.terminal.toggle()
-end, { desc = "Toggle terminal" })
+	Snacks.terminal.toggle(nil, term_opts())
+end, { desc = "Toggle terminal (file dir)" })
 -- real sequence is Ctrl+\ then Ctrl+n as two separate chords, easy to fumble;
 -- double-tap Esc as a simpler escape hatch out of terminal mode
 map("t", "<esc><esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })

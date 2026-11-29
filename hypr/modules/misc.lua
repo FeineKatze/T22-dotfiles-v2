@@ -17,7 +17,6 @@ hl.config({
 		key_press_enables_dpms = false,
 		name_vk_after_proc = true,
 		always_follow_on_dnd = true,
-		layers_hog_keyboard_focus = true,
 		animate_manual_resizes = false,
 		animate_mouse_windowdragging = false,
 		disable_autoreload = false,
@@ -42,5 +41,8 @@ hl.config({
 		anr_missed_pings = 10,
 		size_limits_tiled = false,
 		disable_watchdog_warning = false,
+	},
+	layers = {
+		layers_hog_keyboard_focus = true,
 	},
 })

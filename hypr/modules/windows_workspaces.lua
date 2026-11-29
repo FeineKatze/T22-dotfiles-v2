@@ -7,11 +7,11 @@
 
 hl.workspace_rule({ workspace = "1", monitor = "DP-1", persistent = true, layout = "scrolling" })
 hl.workspace_rule({ workspace = "2", monitor = "DP-1", persistent = true, layout = "monocle" })
-hl.workspace_rule({ workspace = "3", monitor = "DP-1", persistent = true })
+hl.workspace_rule({ workspace = "3", monitor = "DP-1", persistent = true, layout = "scrolling" })
 hl.workspace_rule({ workspace = "4", monitor = "DP-1", persistent = true, layout = "monocle" })
-hl.workspace_rule({ workspace = "5", monitor = "DP-1", persistent = true, layout = "scrolling" })
+hl.workspace_rule({ workspace = "5", monitor = "DP-1", persistent = true, layout = "monocle" })
 
-hl.workspace_rule({ workspace = "6", monitor = "DP-2", persistent = true })
+hl.workspace_rule({ workspace = "6", monitor = "DP-2", persistent = true, layout = "monocle" })
 hl.workspace_rule({ workspace = "7", monitor = "DP-2", persistent = true })
 hl.workspace_rule({ workspace = "8", monitor = "DP-2", persistent = true })
 hl.workspace_rule({ workspace = "9", monitor = "DP-2", persistent = true })
@@ -35,26 +35,27 @@ hl.window_rule({
 	},
 	workspace = "6",
 })
-hl.window_rule({
-	name = "VLC",
-	match = {
-		title = "(.*)(VLC)(.*)",
-	},
-	workspace = "7",
-})
-hl.window_rule({
-	name = "StreamLink",
-	match = {
-		title = "(.*)(StreamLink Twitch GUI)(.*)",
-	},
-	workspace = "8",
-})
+-- hl.window_rule({
+-- 	name = "VLC",
+-- 	match = {
+-- 		title = "(.*)(VLC)(.*)",
+-- 	},
+-- 	workspace = "7",
+-- })
+-- hl.window_rule({
+-- 	name = "StreamLink",
+-- 	match = {
+-- 		title = "(.*)(StreamLink Twitch GUI)(.*)",
+-- 	},
+-- 	workspace = "8",
+-- })
 hl.window_rule({
 	name = "Minecraft",
 	match = {
 		title = "(.*)(Minecraft)(.*)",
 	},
 	workspace = "2",
+	tile = true,
 })
 hl.window_rule({
 	name = "Prism",
@@ -79,7 +80,7 @@ local suppressMaximizeRule = hl.window_rule({
 
 	suppress_event = "maximize",
 })
--- suppressMaximizeRule:set_enabled(false)
+suppressMaximizeRule:set_enabled(true)
 
 hl.window_rule({
 	-- Fix some dragging issues with XWayland
@@ -156,4 +157,44 @@ hl.layer_rule({
 	match = { namespace = "quickshell" },
 	blur = true,
 	ignore_alpha = 0.15,
+})
+
+-- notification popups: the window resizes between 1x1 and content size, which
+-- the layer animation turns into a grow/shrink from the top-right corner
+hl.layer_rule({
+	match = { namespace = "quickshell-popups" },
+	no_anim = true,
+})
+
+hl.window_rule({
+	name = "PDN History",
+	match = { class = "paintdotnet.exe", title = "^History$" },
+	float = true,
+	move = "monitor_w-220 160",
+	size = "200 220",
+})
+hl.window_rule({
+	name = "PDN Layers",
+	match = { class = "paintdotnet.exe", title = "^Layers$" },
+	float = true,
+	move = "monitor_w-220 795",
+	size = "200 220",
+})
+hl.window_rule({
+	name = "PDN Colors",
+	match = { class = "paintdotnet.exe", title = "^Colors$" },
+	float = true,
+	move = "20 725",
+})
+hl.window_rule({
+	name = "PDN Tools",
+	match = { class = "paintdotnet.exe", title = "^Tools$" },
+	float = true,
+	move = "20 165",
+})
+
+hl.window_rule({
+	name = "BlueJ Object Inspector",
+	match = { title = "(.*)(Object Inspector)(.*)" },
+	float = true,
 })

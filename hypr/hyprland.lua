@@ -18,6 +18,9 @@ require("modules.render")
 require("modules.windows_workspaces")
 require("modules.xwayland")
 
+-- require("modules.plugins.scrolloverview")
+-- require("modules.plugins.gloview")
+
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
@@ -41,6 +44,8 @@ hl.env("GBM_BACKEND", "nvidia-drm")
 hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
 hl.env("LIBVA_DRIVER_NAME", "nvidia")
 hl.env("__GL_VRR_ALLOWED", "0")
+hl.env("__GL_SHADER_DISK_CACHE_SIZE", "12000000000")
+hl.env("__GL_SHADER_DISK_CACHE_SKIP_CLEANUP", "1")
 
 hl.env("NVD_BACKEND", "direct")
 hl.env("MOZ_ENABLE_WAYLAND", "1")

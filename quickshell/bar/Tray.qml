@@ -22,13 +22,26 @@ Rectangle {
 
     visible: SystemTray.items.values.length > 0
 
+    // left-to-right icon order; each entry is matched case-insensitively
+    // against an item's id and title. Items matching none keep their usual
+    // order after the listed ones - add a pattern here for new apps
+    readonly property var trayOrder: [/companion/i, /steam/i, /ferdium/i, /easy ?effects/i, /gsr|gpu.?screen/i, /sunshine/i, /vesktop|discord/i]
+
+    function trayRank(item) {
+        const text = (item.id ?? "") + " " + (item.title ?? "");
+        const i = trayRoot.trayOrder.findIndex(re => re.test(text));
+        return i === -1 ? trayRoot.trayOrder.length : i;
+    }
+
+    readonly property var sortedItems: SystemTray.items.values.slice().sort((a, b) => trayRoot.trayRank(a) - trayRoot.trayRank(b))
+
     RowLayout {
         id: trayLayout
         anchors.centerIn: parent
         spacing: 8
 
         Repeater {
-            model: SystemTray.items
+            model: trayRoot.sortedItems
 
             Item {
                 id: itemWrapper
